@@ -177,3 +177,5 @@ async def test_missing_characteristic_retries(
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.SETUP_RETRY
     assert not sensor.client.is_connected
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert data["entry_state"] == "setup_retry"

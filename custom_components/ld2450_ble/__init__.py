@@ -12,10 +12,11 @@ from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 
-from .const import DEVICE_TIMEOUT, DOMAIN
+from .const import CONF_ENABLE_RMM, DEFAULT_ENABLE_RMM, DEVICE_TIMEOUT, DOMAIN
 from .coordinator import LD2450BLECoordinator
-from .ld2450_ble import BLEAK_EXCEPTIONS, LD2450BLE
+from .ld2450_ble import DEVICE_EXCEPTIONS, LD2450BLE
 from .models import LD2450BLEConfigEntry, LD2450BLEData
+from .rmm import async_sync_rmm_entities
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,21 +48,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: LD2450BLEConfigEntry) ->
     device = LD2450BLE(ble_device)
     coordinator = LD2450BLECoordinator(hass, entry, device)
 
+    # Runs after a failed setup as well as on unload, so neither can leave a
+    # connection (the sensor accepts only one) or a timer behind.
+    entry.async_on_unload(device.stop)
+    entry.async_on_unload(coordinator.async_shutdown)
+
     try:
         # Bound the initial connection so a briefly-unreachable device fails
         # cleanly into a retry instead of HA cancelling the whole setup (the
-        # bootstrap stage timeout). TimeoutError must be caught before
-        # BLEAK_EXCEPTIONS, which also contains asyncio.TimeoutError.
-        # CancelledError is deliberately not caught: it must propagate.
+        # bootstrap stage timeout). CancelledError is deliberately not caught.
         async with asyncio.timeout(DEVICE_TIMEOUT):
             await device.initialise()
-    except TimeoutError as exc:
-        raise ConfigEntryNotReady(
-            translation_domain=DOMAIN,
-            translation_key="cannot_connect",
-            translation_placeholders={"address": address},
-        ) from exc
-    except BLEAK_EXCEPTIONS as exc:
+    except (TimeoutError, *DEVICE_EXCEPTIONS) as exc:
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN,
             translation_key="cannot_connect",
@@ -94,26 +92,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: LD2450BLEConfigEntry) ->
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
     )
 
-    # Start periodic diagnostic refresh and ensure its timers are cancelled
-    # when the entry is unloaded.
     coordinator.async_start()
-    entry.async_on_unload(coordinator.async_shutdown)
 
     entry.runtime_data = LD2450BLEData(entry.title, device, coordinator)
+    if entry.options.get(CONF_ENABLE_RMM, DEFAULT_ENABLE_RMM):
+        # Also repairs entries whose option was turned on before v0.4.0.
+        async_sync_rmm_entities(hass, entry, enabled=True)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
-
-
-async def _async_options_updated(
-    hass: HomeAssistant, entry: LD2450BLEConfigEntry
-) -> None:
-    """Reload the entry when its options change (e.g. RMM support toggled)."""
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LD2450BLEConfigEntry) -> bool:
     """Unload a config entry."""
-    if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        await entry.runtime_data.device.stop()
-    return unload_ok
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

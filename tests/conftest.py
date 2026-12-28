@@ -7,6 +7,10 @@ from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 
+from custom_components.ld2450_ble.ld2450_ble import ld2450_ble as engine
+
+from .fake_sensor import FakeSensor
+
 pytest_plugins = ["pytest_homeassistant_custom_component"]
 
 ADDRESS = "06:DE:83:53:1B:6F"
@@ -62,3 +66,15 @@ def make_service_info(
 def service_info() -> BluetoothServiceInfoBleak:
     """Return a discovery service info for the LD2450."""
     return make_service_info()
+
+
+@pytest.fixture
+def sensor(monkeypatch: pytest.MonkeyPatch) -> FakeSensor:
+    """A simulated radar behind the BLE engine, with short protocol delays."""
+    fake = FakeSensor()
+    monkeypatch.setattr(engine, "establish_connection", fake.establish_connection)
+    monkeypatch.setattr(engine, "COMMAND_DELAY", 0)
+    monkeypatch.setattr(engine, "ACK_TIMEOUT", 0.02)
+    monkeypatch.setattr(engine, "RECONNECT_MIN_DELAY", 0.02)
+    monkeypatch.setattr(engine, "RECONNECT_MAX_DELAY", 0.05)
+    return fake

@@ -23,6 +23,8 @@ CMD_END_CONFIG = b"\xfd\xfc\xfb\xfa\x02\x00\xfe\x00\x04\x03\x02\x01"
 CMD_SINGLE_TARGET = b"\xfd\xfc\xfb\xfa\x02\x00\x80\x00\x04\x03\x02\x01"
 CMD_MULTI_TARGET = b"\xfd\xfc\xfb\xfa\x02\x00\x90\x00\x04\x03\x02\x01"
 CMD_QUERY_TARGET_MODE = b"\xfd\xfc\xfb\xfa\x02\x00\x91\x00\x04\x03\x02\x01"
+CMD_QUERY_VERSION = b"\xfd\xfc\xfb\xfa\x02\x00\xa0\x00\x04\x03\x02\x01"
+CMD_QUERY_AREA = b"\xfd\xfc\xfb\xfa\x02\x00\xc1\x00\x04\x03\x02\x01"
 CMD_RESTART = b"\xfd\xfc\xfb\xfa\x02\x00\xa3\x00\x04\x03\x02\x01"
 CMD_BLUETOOTH_ON = b"\xfd\xfc\xfb\xfa\x04\x00\xa4\x00\x01\x00\x04\x03\x02\x01"
 CMD_BLUETOOTH_OFF = b"\xfd\xfc\xfb\xfa\x04\x00\xa4\x00\x00\x00\x04\x03\x02\x01"
@@ -36,6 +38,14 @@ AREA_DISABLED = 0
 AREA_MONITOR = 1
 AREA_IGNORE = 2
 
-# Reconnect / timing.
-DEFAULT_ATTEMPTS = 3
-DISCONNECT_DELAY = 120
+DEFAULT_ATTEMPTS = 3  # per connection round
+
+# Timing (seconds).
+ACK_TIMEOUT = 1.0  # wait for a command acknowledgement
+COMMAND_DELAY = 0.1  # settle time between config commands
+DATA_TIMEOUT = 60.0  # connected but silent for this long -> recycle the link
+RECONNECT_MIN_DELAY = 5.0
+RECONNECT_MAX_DELAY = 300.0
+
+# Longest plausible ACK payload; anything larger is a corrupt length field.
+MAX_ACK_PAYLOAD = 64

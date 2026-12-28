@@ -1,6 +1,49 @@
 # Changelog
 
-## [0.3.1] - Unreleased
+## [0.4.0-beta] - 2026-12-28
+### Fixed
+- **Reconnect gave up after one round.** If the sensor was out of reach for more
+  than a few seconds, all entities stayed unavailable until the entry was
+  reloaded. The integration now retries with backoff (5 s up to 5 min) until the
+  sensor is back, and retries early as soon as it advertises again.
+- **Changing one area corner erased the others.** The area filter and tracking
+  mode were never read from the sensor, so after a restart the UI showed defaults
+  and the next change overwrote the stored area with zeros. Both are now read on
+  every connect.
+- **The Radar Map Manager option had no effect on existing devices.** Home
+  Assistant applies "enabled by default" only on first registration; the option
+  now enables/disables the X/Y sensors itself and removes the count sensor when
+  turned off. Entities you disabled yourself stay disabled.
+- A failed setup, a failed config flow or an unload during a reconnect could leave
+  a BLE connection open and block the sensor's only connection slot.
+- A missing GATT characteristic failed the setup permanently instead of retrying.
+- "Add integration" crashed on Home Assistant older than 2026.6
+  (`async_request_active_scan` does not exist there).
+- The sensor could stay in config mode (no data) when a command failed.
+- Changing a setting was counted as received radar data in the diagnostics.
+
+### Changed
+- A connection that delivers no data for 30 s makes the target entities
+  unavailable instead of freezing the last presence, and is re-established after
+  60 s.
+- Commands wait for the sensor's acknowledgement. A rejection is shown as an error
+  in the UI; a missing acknowledgement is logged as a warning.
+- `last_seen` and `online_duration` are written at most every ~30 s instead of
+  every second, which saves roughly 170,000 recorder rows per day and sensor.
+- Minimum Home Assistant version is 2026.2.3, the oldest one tested.
+
+### Added
+- Firmware version on the device page and a diagnostics download.
+- The icon ships with the integration (Home Assistant 2026.3 and newer).
+- Tests against a simulated sensor; CI covers Home Assistant 2026.2 and the
+  current test-harness version.
+
+### Notes
+- Tested with Home Assistant 2026.2.3, 2026.10.4 and 2026.12.4 against a simulated
+  sensor. Reading the configuration back over BLE is **not yet confirmed on real
+  hardware**; a sensor that does not answer keeps working as before.
+
+## [0.3.1] - 2026-06-04
 ### Fixed
 - Setup no longer fails with a raw `CancelledError` ("Setup of config entry …
   cancelled") when the device/Bluetooth proxy is briefly unreachable. The

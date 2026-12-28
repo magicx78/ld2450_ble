@@ -25,6 +25,8 @@ MODULES = [
     "select",
     "button",
     "number",
+    "diagnostics",
+    "rmm",
     "ld2450_ble.ld2450_ble",
     "ld2450_ble.models",
     "ld2450_ble.const",

@@ -49,4 +49,4 @@ class LD2450BLERebootButton(LD2450BLEEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Reboot the device."""
-        await self.coordinator.device.async_reboot()
+        await self._async_send(self.device.async_reboot())

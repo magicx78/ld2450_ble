@@ -16,8 +16,8 @@ This is a clean, modern rebuild against current Home Assistant, `bleak` 3.x and
 LD2450 sign-magnitude coordinate decoding).
 
 > Requires Home Assistant **2026.2.3** or newer; automated tests pass up to
-> 2026.12.4. Discovery, connection, live data and all entities were verified on
-> real HLK-LD2450 hardware with v0.1.1.
+> 2026.12.4. Live target data was verified on real HLK-LD2450 hardware with
+> v0.1.1; setup, reconnect, tracking mode and area filter with v0.4.0.
 
 ## Features
 
@@ -47,8 +47,8 @@ Created per device (target `N` = 1–3):
 | `number` | Area N vertex M X/Y | 12 area-filter sliders, disabled by default |
 | `button` | Reboot | Restarts the sensor module |
 
-> Tracking mode and area filter are read from the sensor on every connect. If your
-> module does not acknowledge a command, a warning appears in the log.
+> Tracking mode and area filter are read from the sensor on every connect. If the
+> sensor does not confirm a change, Home Assistant shows an error.
 
 ## Diagnostic sensors
 

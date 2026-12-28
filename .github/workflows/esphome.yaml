@@ -1,0 +1,28 @@
+name: ESPHome component
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  uart-component:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: esphome
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Parser unit test
+        run: |
+          g++ -std=c++17 -Wall -Icomponents/ld2450_uart tests/test_parser.cpp -o test_parser
+          ./test_parser
+      - name: Install ESPHome
+        run: pip install esphome
+      - name: Validate example configs
+        run: |
+          for config in basic rmm full; do
+            esphome config "examples/$config.yaml"
+          done

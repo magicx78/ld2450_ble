@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable
+
 from homeassistant.const import EntityCategory
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import LD2450BLECoordinator
+from .ld2450_ble import DEVICE_EXCEPTIONS, LD2450BLE
 
 
 class LD2450BLEEntity(CoordinatorEntity[LD2450BLECoordinator]):
@@ -26,6 +30,7 @@ class LD2450BLEEntity(CoordinatorEntity[LD2450BLECoordinator]):
             name=coordinator.config_entry.title,
             manufacturer="HiLink",
             model="LD2450",
+            sw_version=coordinator.device.config.fw_ver or None,
         )
 
     @property
@@ -34,9 +39,22 @@ class LD2450BLEEntity(CoordinatorEntity[LD2450BLECoordinator]):
         return self.coordinator.connected and super().available
 
     @property
-    def device(self):
+    def device(self) -> LD2450BLE:
         """Shortcut to the BLE device handle."""
         return self.coordinator.device
+
+    async def _async_send(self, command: Awaitable[None]) -> None:
+        """Run a device command and report failures as a readable error."""
+        try:
+            await command
+        except DEVICE_EXCEPTIONS as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={"error": str(err) or type(err).__name__},
+            ) from err
+        finally:
+            self.coordinator.async_update_listeners()
 
 
 class LD2450BLEDiagnosticEntity(LD2450BLEEntity):

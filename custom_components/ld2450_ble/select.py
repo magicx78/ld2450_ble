@@ -61,4 +61,4 @@ class LD2450BLEAreaModeSelect(LD2450BLEEntity, SelectEntity):
         """Change the area-filter mode, keeping the current vertices."""
         mode = AREA_OPTIONS[option]
         vertices = self.coordinator.device.config.area_vertices
-        await self.coordinator.device.async_set_area(mode, vertices)
+        await self._async_send(self.device.async_set_area(mode, vertices))

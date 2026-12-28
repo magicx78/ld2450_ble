@@ -104,6 +104,6 @@ class LD2450BLEAreaVertexNumber(LD2450BLEEntity, NumberEntity):
         new_config = with_area_vertex(
             config, self.entity_description.vertex_index, int(value)
         )
-        await self.coordinator.device.async_set_area(
-            new_config.area_mode, new_config.area_vertices
+        await self._async_send(
+            self.device.async_set_area(new_config.area_mode, new_config.area_vertices)
         )

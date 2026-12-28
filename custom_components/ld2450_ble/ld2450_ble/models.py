@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import math
+import struct
 from dataclasses import dataclass, field, replace
 
-from .const import FRAME_HEADER, FRAME_LENGTH, FRAME_TAIL, TARGET_COUNT, TARGET_SIZE
+from .const import (
+    FRAME_HEADER,
+    FRAME_LENGTH,
+    FRAME_TAIL,
+    MULTI_TARGET_MODE,
+    SINGLE_TARGET_MODE,
+    TARGET_COUNT,
+    TARGET_SIZE,
+)
 
 
 @dataclass(frozen=True)
@@ -61,7 +70,6 @@ class LD2450BLEConfig:
 
     target_mode: int = 0
     fw_ver: str = ""
-    mac_addr: str = ""
     area_mode: int = 0
     # 3 areas, each defined by two vertices (x1, y1, x2, y2) -> 12 values.
     area_vertices: tuple[int, ...] = field(default_factory=lambda: tuple([0] * 12))
@@ -103,6 +111,35 @@ def parse_target_frame(frame: bytes) -> LD2450BLEState | None:
         targets.append(Target(x=x, y=y, speed=speed, resolution=resolution))
 
     return LD2450BLEState(targets=tuple(targets))
+
+
+def parse_firmware_version(payload: bytes) -> str | None:
+    """Format the payload of a version ACK, e.g. ``V2.04.23101915``.
+
+    Layout: firmware type (2), minor (1), major (1), build (4, little-endian BCD).
+    """
+    if len(payload) < 8:
+        return None
+    build = payload[4:8][::-1].hex().upper()
+    return f"V{payload[3]}.{payload[2]:02X}.{build}"
+
+
+def parse_target_mode(payload: bytes) -> int | None:
+    """Return the tracking mode (1 = single, 2 = multi) from a mode ACK."""
+    if not payload or payload[0] not in (SINGLE_TARGET_MODE, MULTI_TARGET_MODE):
+        return None
+    return payload[0]
+
+
+def parse_area_config(payload: bytes) -> tuple[int, tuple[int, ...]] | None:
+    """Return ``(mode, vertices)`` from an area ACK.
+
+    Unlike the cyclic target data, area coordinates are two's complement.
+    """
+    if len(payload) < 26:
+        return None
+    mode, *vertices = struct.unpack("<H12h", payload[:26])
+    return mode, tuple(vertices)
 
 
 def with_area_vertex(

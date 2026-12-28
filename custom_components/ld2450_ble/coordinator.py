@@ -118,8 +118,9 @@ class LD2450BLECoordinator(DataUpdateCoordinator[None]):
     def _async_emit(self, _now=None) -> None:
         """Flush the debounced update to listeners."""
         self._debounce_cancel = None
-        # (Re)arm stale detection relative to the most recent data.
-        self._schedule_stale()
+        if self._online:
+            # (Re)arm stale detection relative to the most recent data.
+            self._schedule_stale()
         self.async_set_updated_data(None)
 
     @callback
@@ -133,7 +134,9 @@ class LD2450BLECoordinator(DataUpdateCoordinator[None]):
     def _handle_stale(self, _now=None) -> None:
         """Fire when no data has arrived for STALE_TIMEOUT seconds."""
         self._stale_cancel = None
-        # connection_state recomputes to "stale"; just refresh listeners.
+        # connection_state recomputes to "stale". The last known target values
+        # are outdated, so the regular entities become unavailable as well.
+        self.connected = False
         self.async_update_listeners()
 
     @callback

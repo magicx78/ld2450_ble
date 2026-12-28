@@ -15,8 +15,9 @@ This is a clean, modern rebuild against current Home Assistant, `bleak` 3.x and
 `bleak-retry-connector` 4.x APIs (`runtime_data`, push coordinator, corrected
 LD2450 sign-magnitude coordinate decoding).
 
-> Verified end-to-end on real HLK-LD2450 hardware with Home Assistant 2026.2.3
-> (discovery, connection, live data, all entities).
+> Requires Home Assistant **2026.2.3** or newer; automated tests pass up to
+> 2026.12.4. Discovery, connection, live data and all entities were verified on
+> real HLK-LD2450 hardware with v0.1.1.
 
 ## Features
 
@@ -46,8 +47,8 @@ Created per device (target `N` = 1–3):
 | `number` | Area N vertex M X/Y | 12 area-filter sliders, disabled by default |
 | `button` | Reboot | Restarts the sensor module |
 
-> The area-filter writes (select + number) are best-effort against the documented
-> command and should be confirmed on your hardware.
+> Tracking mode and area filter are read from the sensor on every connect. If your
+> module does not acknowledge a command, a warning appears in the log.
 
 ## Diagnostic sensors
 
@@ -67,9 +68,14 @@ sensor is reliably online or keeps dropping:
 | `sensor.<device>_online_duration` | seconds | Current online phase |
 
 State logic lives centrally in the coordinator. A connection that stays up but
-delivers no data for `STALE_TIMEOUT` (30 s) is reported as **stale**; after a
-drop the state is **reconnecting** while the library retries, then
-**disconnected**.
+delivers no data for `STALE_TIMEOUT` (30 s) is reported as **stale**, and is
+re-established after 60 s. After a drop the state is **reconnecting** for the first
+minute, then **disconnected**; retries continue in the background (every 5 s up to
+5 min, sooner when the sensor advertises again).
+
+`last_seen` and `online_duration` are refreshed about every 30 s to keep the
+recorder database small. **Download diagnostics** on the device page exports all of
+this without the Bluetooth address.
 
 > **TODO:** `sensor.<device>_reliability_24h` (24 h online percentage) is not
 > implemented yet — a correct version needs persistent 24 h history
@@ -196,6 +202,7 @@ an [issue](https://github.com/magicx78/ld2450_ble/issues) with the log excerpt.
 
 ```bash
 pip install -r requirements-test.txt
+pip install $(python scripts/ha_requirements.py)
 ruff check . && ruff format --check .
 pytest tests/ -v
 ```

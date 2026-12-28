@@ -7,15 +7,22 @@ on:
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The test harness picks the newest Home Assistant for each Python:
+        # 3.13 -> 2026.2 (oldest supported), 3.14 -> current.
+        python-version: ["3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-test.txt
+          pip install $(python scripts/ha_requirements.py)
       - name: Ruff lint
         run: ruff check .
       - name: Ruff format

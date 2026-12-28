@@ -52,8 +52,8 @@ class LD2450BLEMultiTargetSwitch(LD2450BLEEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Enable multi-target tracking."""
-        await self.coordinator.device.async_set_target_mode(MULTI_TARGET_MODE)
+        await self._async_send(self.device.async_set_target_mode(MULTI_TARGET_MODE))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Enable single-target tracking."""
-        await self.coordinator.device.async_set_target_mode(SINGLE_TARGET_MODE)
+        await self._async_send(self.device.async_set_target_mode(SINGLE_TARGET_MODE))

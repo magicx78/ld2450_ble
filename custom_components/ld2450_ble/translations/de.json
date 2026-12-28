@@ -37,6 +37,9 @@
     },
     "cannot_connect": {
       "message": "Verbindung zum LD2450-Gerät mit Adresse {address} nicht möglich."
+    },
+    "command_failed": {
+      "message": "Der Sensor hat den Befehl nicht angenommen: {error}"
     }
   },
   "entity": {

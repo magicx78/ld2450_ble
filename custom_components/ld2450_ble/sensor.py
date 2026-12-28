@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from time import monotonic
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -13,10 +14,15 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import DEGREE, UnitOfLength, UnitOfSpeed, UnitOfTime
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_ENABLE_RMM, CONNECTION_STATES, DEFAULT_ENABLE_RMM
+from .const import (
+    CONF_ENABLE_RMM,
+    CONNECTION_STATES,
+    DEFAULT_ENABLE_RMM,
+    DIAGNOSTIC_REFRESH_INTERVAL,
+)
 from .coordinator import LD2450BLECoordinator
 from .entity import LD2450BLEDiagnosticEntity, LD2450BLEEntity
 from .ld2450_ble.models import Target
@@ -102,6 +108,10 @@ class LD2450BLEDiagSensorEntityDescription(SensorEntityDescription):
     """Describes a connectivity-diagnostic sensor read from the coordinator."""
 
     value_fn: Callable[[LD2450BLECoordinator], datetime | int | str | None]
+    # The value changes with every packet or second. Writing it at the data rate
+    # would add ~86,000 recorder rows per day, so limit it to state changes and
+    # one write per DIAGNOSTIC_REFRESH_INTERVAL.
+    throttled: bool = False
 
 
 DIAGNOSTIC_SENSOR_TYPES: tuple[LD2450BLEDiagSensorEntityDescription, ...] = (
@@ -110,6 +120,7 @@ DIAGNOSTIC_SENSOR_TYPES: tuple[LD2450BLEDiagSensorEntityDescription, ...] = (
         translation_key="last_seen",
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda c: c.last_seen,
+        throttled=True,
     ),
     LD2450BLEDiagSensorEntityDescription(
         key="connection_state",
@@ -151,6 +162,7 @@ DIAGNOSTIC_SENSOR_TYPES: tuple[LD2450BLEDiagSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.SECONDS,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda c: c.online_duration,
+        throttled=True,
     ),
 )
 
@@ -223,6 +235,21 @@ class LD2450BLEDiagnosticSensor(LD2450BLEDiagnosticEntity, SensorEntity):
         """Initialise the diagnostic sensor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        self._next_write = 0.0
+        self._written_state: str | None = None
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Write the state, rate-limited for throttled descriptions."""
+        if self.entity_description.throttled:
+            now = monotonic()
+            state = self.coordinator.connection_state
+            if state == self._written_state and now < self._next_write:
+                return
+            self._written_state = state
+            # Slightly early, so the periodic refresh is never just too soon.
+            self._next_write = now + DIAGNOSTIC_REFRESH_INTERVAL - 1
+        super()._handle_coordinator_update()
 
     @property
     def native_value(self) -> datetime | int | str | None:

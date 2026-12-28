@@ -10,7 +10,11 @@ import types
 
 from homeassistant.const import UnitOfLength
 
-from custom_components.ld2450_ble.ld2450_ble.models import LD2450BLEState, Target
+from custom_components.ld2450_ble.ld2450_ble.models import (
+    LD2450BLEConfig,
+    LD2450BLEState,
+    Target,
+)
 from custom_components.ld2450_ble.sensor import (
     SENSOR_TYPES,
     LD2450BLEPresenceCountSensor,
@@ -34,7 +38,9 @@ def _state(*targets: Target) -> LD2450BLEState:
 def _coordinator(state: LD2450BLEState):
     """A minimal stand-in good enough for the entity constructors."""
     return types.SimpleNamespace(
-        device=types.SimpleNamespace(address=ADDRESS, state=state),
+        device=types.SimpleNamespace(
+            address=ADDRESS, state=state, config=LD2450BLEConfig()
+        ),
         config_entry=types.SimpleNamespace(title="HLK-LD2450"),
     )
 

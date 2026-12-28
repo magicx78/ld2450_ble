@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+### Added
+- The ESPHome UART component `ld2450_uart` (previously the repository
+  `esphome-ld2450-uart-rmm`) now lives in `esphome/`, including its history.
+  The Bluetooth integration itself is unchanged.
+
 ## [0.4.0-beta] - 2026-12-28
 ### Fixed
 - **Reconnect gave up after one round.** If the sensor was out of reach for more

@@ -2,7 +2,7 @@
 //
 // Builds and runs WITHOUT ESPHome or any ESP hardware:
 //
-//   g++ -std=c++17 -I../components/ld2450_uart tests/test_parser.cpp -o test_parser
+//   g++ -std=c++17 -Icomponents/ld2450_uart tests/test_parser.cpp -o test_parser
 //   ./test_parser
 //
 // It feeds simulated LD2450 data frames into ld2450_proto::parse_data_frame and

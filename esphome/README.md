@@ -1,4 +1,9 @@
-# esphome-ld2450-uart-rmm
+# LD2450 over UART for ESPHome (`ld2450_uart`)
+
+> Part of [ld2450_ble](../README.md). This folder used to be the separate repository
+> `esphome-ld2450-uart-rmm`. It is an ESPHome component, not part of the Home
+> Assistant integration that HACS installs. Commands and paths below are relative
+> to this `esphome/` folder.
 
 An [ESPHome](https://esphome.io/) **external component** for the HLK-**LD2450**
 24 GHz mmWave radar over **UART**, with optional one-switch
@@ -50,7 +55,7 @@ Point ESPHome at this repository. Use whichever source suits you:
 ```yaml
 # From GitHub
 external_components:
-  - source: github://magicx78/esphome-ld2450-uart-rmm
+  - source: github://magicx78/ld2450_ble
     components: [ld2450_uart]
 
 # …or from a local checkout (as the bundled examples do)
@@ -58,6 +63,16 @@ external_components:
   - source:
       type: local
       path: components
+    components: [ld2450_uart]
+```
+
+### Moving from the old repository
+
+Only the `source:` line changes; component name, options and entities stay the same:
+
+```yaml
+external_components:
+  - source: github://magicx78/ld2450_ble   # was: github://magicx78/esphome-ld2450-uart-rmm
     components: [ld2450_uart]
 ```
 
@@ -264,4 +279,4 @@ the device. Toggling back on restores it.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](../LICENSE).

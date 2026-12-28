@@ -6,6 +6,8 @@ addopts = "-p no:cacheprovider"
 [tool.ruff]
 target-version = "py313"
 line-length = 88
+# ESPHome component, kept in upstream ESPHome style; checked by esphome.yaml.
+extend-exclude = ["esphome"]
 
 [tool.ruff.lint]
 select = [

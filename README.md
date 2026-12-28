@@ -19,6 +19,20 @@ LD2450 sign-magnitude coordinate decoding).
 > 2026.12.4. Discovery, connection, live data and all entities were verified on
 > real HLK-LD2450 hardware with v0.1.1.
 
+## Bluetooth or UART?
+
+This repository holds two independent ways to use the sensor:
+
+| | Bluetooth | UART |
+|---|---|---|
+| What it is | Home Assistant integration (this page) | ESPHome component `ld2450_uart` |
+| Hardware | Bluetooth adapter or ESPHome Bluetooth proxy in range | ESP32 wired to the sensor |
+| Installation | HACS | `external_components` in the ESPHome YAML |
+| Documentation | below | [`esphome/README.md`](esphome/README.md) |
+
+Installing one does not install the other. The UART component was previously the
+separate repository `esphome-ld2450-uart-rmm`.
+
 ## Features
 
 - Tracks up to **3 targets** simultaneously, pushed in real time (no polling).
@@ -207,7 +221,8 @@ ruff check . && ruff format --check .
 pytest tests/ -v
 ```
 
-CI runs ruff, pytest, `hassfest` and the HACS validator on every push.
+CI runs ruff, pytest, `hassfest` and the HACS validator on every push, plus the
+parser test and example configs of the [UART component](esphome/README.md).
 
 ## Credits
 

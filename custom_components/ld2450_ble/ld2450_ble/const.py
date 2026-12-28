@@ -49,3 +49,7 @@ RECONNECT_MAX_DELAY = 300.0
 
 # Longest plausible ACK payload; anything larger is a corrupt length field.
 MAX_ACK_PAYLOAD = 64
+
+# Payload of a write at the default BLE MTU of 23. Only the area command (38
+# bytes) is longer.
+WRITE_CHUNK_SIZE = 20

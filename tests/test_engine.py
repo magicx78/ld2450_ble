@@ -143,6 +143,27 @@ async def test_rejected_command(device: LD2450BLE, sensor: FakeSensor) -> None:
     assert sensor.commands[-1] == 0xFE
 
 
+async def test_unconfirmed_command(device: LD2450BLE, sensor: FakeSensor) -> None:
+    """A sensor that normally answers but ignores a write is an error."""
+    await device.initialise()
+    sensor.ignore = {0xC2}
+    with pytest.raises(CommandRejectedError):
+        await device.async_set_area(2, (0,) * 12)
+    assert device.config.area_mode == 1
+    assert sensor.commands[-1] == 0xFE
+
+
+async def test_area_survives_reconnect(device: LD2450BLE, sensor: FakeSensor) -> None:
+    """The area command exceeds one BLE packet and must arrive complete."""
+    await device.initialise()
+    vertices = (-1000, 0, 1500, 2000, *([0] * 7), -300)
+    await device.async_set_area(2, vertices)
+    sensor.client.drop()
+    await _until(lambda: device.is_connected and sensor.commands[-1] == 0xFE)
+    assert device.config.area_mode == 2
+    assert device.config.area_vertices == vertices
+
+
 async def test_failed_write_leaves_config_mode(
     device: LD2450BLE, sensor: FakeSensor
 ) -> None:

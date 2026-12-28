@@ -52,6 +52,7 @@ from .const import (
     MULTI_TARGET_MODE,
     RECONNECT_MAX_DELAY,
     RECONNECT_MIN_DELAY,
+    WRITE_CHUNK_SIZE,
 )
 from .exceptions import (
     CharacteristicMissingError,
@@ -396,11 +397,19 @@ class LD2450BLE:
     # -------------------------------------------------------------- commands
 
     async def _write(self, command: bytes) -> None:
-        if self._client is None:
-            raise BleakError("Not connected")
-        await self._client.write_gatt_char(
-            CHARACTERISTIC_WRITE, command, response=False
-        )
+        """Write a command, split to fit the smallest BLE packet.
+
+        The module forwards the bytes to its UART, so the parts join up again.
+        A frame longer than one packet would be dropped silently.
+        """
+        for start in range(0, len(command), WRITE_CHUNK_SIZE):
+            if self._client is None:
+                raise BleakError("Not connected")
+            await self._client.write_gatt_char(
+                CHARACTERISTIC_WRITE,
+                command[start : start + WRITE_CHUNK_SIZE],
+                response=False,
+            )
 
     async def _command(self, command: bytes) -> bytes | None:
         """Send one command and return its ACK payload.
@@ -464,8 +473,12 @@ class LD2450BLE:
 
     async def _send_config_command(self, command: bytes) -> None:
         """Send a write command inside the enable/end-config handshake."""
-        async with self._config_mode():
+        async with self._config_mode() as acknowledged:
             if await self._command(command) is None:
+                if acknowledged:
+                    raise CommandRejectedError(
+                        f"Command 0x{command[6]:02X} was not acknowledged"
+                    )
                 _LOGGER.warning(
                     "%s: Sensor did not acknowledge command 0x%02X; "
                     "the setting may not have been applied",

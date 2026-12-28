@@ -12,7 +12,7 @@ class CharacteristicMissingError(LD2450BLEError):
 
 
 class CommandRejectedError(LD2450BLEError):
-    """Raised when the sensor answers a command with a failure status."""
+    """Raised when the sensor refuses or does not confirm a command."""
 
 
 class DeviceStoppedError(LD2450BLEError):

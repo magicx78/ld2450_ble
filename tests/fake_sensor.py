@@ -21,6 +21,7 @@ class FakeSensor:
         self.area = struct.pack("<H12h", 1, -1500, 0, 1500, 3000, *([0] * 8))
         self.silent = False  # True: never acknowledge anything
         self.reject: set[int] = set()
+        self.ignore: set[int] = set()
         self.connect_errors: list[Exception] = []
         self.notify_error: Exception | None = None
         self.write_error_on: int | None = None
@@ -47,7 +48,7 @@ class FakeSensor:
     def answer(self, command: int, value: bytes) -> bytes | None:
         """Return the ACK frame for a command."""
         self.commands.append(command)
-        if self.silent:
+        if self.silent or command in self.ignore:
             return None
         payload = b""
         if command in self.reject:
@@ -85,6 +86,7 @@ class FakeClient:
         self.is_connected = True
         self._disconnected_callback = disconnected_callback
         self._notify = None
+        self._received = b""
 
     async def start_notify(self, _char: str, handler) -> None:
         """Subscribe."""
@@ -98,8 +100,17 @@ class FakeClient:
 
     async def write_gatt_char(self, _char: str, data: bytes, response: bool) -> None:
         """Receive a command and answer in two notifications."""
-        if not self.is_connected or data[6] == self.sensor.write_error_on:
+        is_start = data.startswith(b"\xfd\xfc\xfb\xfa")
+        if not self.is_connected or (
+            is_start and data[6] == self.sensor.write_error_on
+        ):
             raise BleakError("write failed")
+        if len(data) > 20:
+            return  # does not fit the MTU: lost without an error
+        self._received += data
+        if not self._received.endswith(b"\x04\x03\x02\x01"):
+            return
+        data, self._received = self._received, b""
         if ack := self.sensor.answer(data[6], data[8:-4]):
             self.notify(ack[:7])
             self.notify(ack[7:])

@@ -1,7 +1,9 @@
 # Changelog
 
-## [0.4.0-beta] - 2026-12-28
+## [0.4.0] - 2026-12-28
 ### Fixed
+- **The area filter was never applied on real hardware.** Its command is longer
+  than a default BLE packet and got lost. It is now sent in parts.
 - **Reconnect gave up after one round.** If the sensor was out of reach for more
   than a few seconds, all entities stayed unavailable until the entry was
   reloaded. The integration now retries with backoff (5 s up to 5 min) until the
@@ -27,7 +29,8 @@
   unavailable instead of freezing the last presence, and is re-established after
   60 s.
 - Commands wait for the sensor's acknowledgement. A rejection is shown as an error
-  in the UI; a missing acknowledgement is logged as a warning.
+  in the UI, and so is a setting the sensor does not confirm. If the sensor
+  acknowledges nothing at all, a warning is logged instead.
 - `last_seen` and `online_duration` are written at most every ~30 s instead of
   every second, which saves roughly 170,000 recorder rows per day and sensor.
 - Minimum Home Assistant version is 2026.2.3, the oldest one tested.
@@ -40,8 +43,9 @@
 
 ### Notes
 - Tested with Home Assistant 2026.2.3, 2026.10.4 and 2026.12.4 against a simulated
-  sensor. Reading the configuration back over BLE is **not yet confirmed on real
-  hardware**; a sensor that does not answer keeps working as before.
+  sensor, and with 2026.12.3 on a real HLK-LD2450 (firmware V2.04.23101915):
+  setup, reconnect, reload, and writing and reading back tracking mode and area
+  filter.
 
 ## [0.3.1] - 2026-06-04
 ### Fixed
